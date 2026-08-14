@@ -76,13 +76,21 @@ async function getGitHubProjects(): Promise<GitHubRepo[]> {
 }
 
 async function getMediumPosts(): Promise<MediumPost[]> {
-  const res = await fetch(
-    "https://api.rss2json.com/v1/api.json?rss_url=https://medium.com/feed/@ludwiguer",
-    { next: { revalidate: 3600 } }
-  );
-  if (!res.ok) throw new Error("Failed to fetch Medium posts");
-  const data: MediumResponse = await res.json();
-  return data.items.slice(0, 3);
+  try {
+    const res = await fetch(
+      "https://api.rss2json.com/v1/api.json?rss_url=https://medium.com/feed/@ludwiguer",
+      { next: { revalidate: 3600 } }
+    );
+    if (!res.ok) {
+      // Return empty array instead of throwing to avoid build-time prerender failures
+      return [];
+    }
+    const data: MediumResponse = await res.json();
+    return data.items.slice(0, 3);
+  } catch (err) {
+    // Network or parsing error — return empty list so prerender can continue
+    return [];
+  }
 }
 
 async function getGitHubContributions(): Promise<GitHubContribution> {
