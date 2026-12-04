@@ -2,16 +2,10 @@ import {
   SiGithub,
   SiMedium,
   SiBluesky,
-  SiReact,
-  SiNextdotjs,
-  SiTailwindcss,
-  SiShadcnui,
-  SiTypescript,
-  SiNodedotjs,
-  SiRemix,
-  SiRadixui,
 } from "@icons-pack/react-simple-icons";
 import Link from "next/link";
+import type { Metadata } from "next";
+import { mediumProfile, selectedArticles } from "./writing";
 import {
   Card,
   CardContent,
@@ -19,14 +13,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Calendar, Clock, FileCode2, GitFork, Star } from "lucide-react";
+import { Calendar, Clock, Compass, FileCode2, GitFork, Layers, Network, Sparkles, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 interface GitHubRepo {
@@ -54,25 +42,23 @@ interface MediumResponse {
   items: MediumPost[];
 }
 
-interface ContributionDay {
-  date: string;
-  count: number;
-}
-
-interface GitHubContribution {
-  total: {
-    lastYear: number;
-  };
-  contributions: ContributionDay[];
-}
+export const metadata: Metadata = {
+  title: "Luis Guerrero | Product & Systems Engineering",
+  description:
+    "Senior Software Engineer writing about software architecture, developer enablement, and how AI changes engineering.",
+};
 
 async function getGitHubProjects(): Promise<GitHubRepo[]> {
-  const res = await fetch(
-    "https://api.github.com/users/drac94/repos?sort=updated&per_page=4",
-    { next: { revalidate: 3600 } }
-  );
-  if (!res.ok) throw new Error("Failed to fetch GitHub projects");
-  return res.json();
+  try {
+    const res = await fetch(
+      "https://api.github.com/users/drac94/repos?sort=updated&per_page=4",
+      { next: { revalidate: 3600 } }
+    );
+    if (!res.ok) return [];
+    return await res.json();
+  } catch {
+    return [];
+  }
 }
 
 async function getMediumPosts(): Promise<MediumPost[]> {
@@ -83,40 +69,22 @@ async function getMediumPosts(): Promise<MediumPost[]> {
     );
     if (!res.ok) return [];
     const data: MediumResponse = await res.json();
-    return data.items.slice(0, 3);
-  } catch (err) {
+    return data.items
+      .filter((post) => !selectedArticles.some((article) => {
+        const articleId = article.url.split("-").pop();
+        return articleId && post.link.split("?")[0].endsWith(articleId);
+      }))
+      .slice(0, 3);
+  } catch {
     return [];
   }
 }
 
-async function getGitHubContributions(): Promise<GitHubContribution> {
-  const res = await fetch(
-    "https://github-contributions-api.jogruber.de/v4/drac94?y=last"
-  );
-  if (!res.ok) throw new Error("Failed to fetch GitHub contributions");
-  const data = await res.json();
-  return data;
-}
-
-function getContributionColor(count: number): string {
-  if (count === 0) return "bg-gray-100 dark:bg-gray-800";
-  if (count < 2) return "bg-green-100 dark:bg-green-900";
-  if (count < 4) return "bg-green-300 dark:bg-green-700";
-  return "bg-green-500 dark:bg-green-500";
-}
-
 export default async function PersonalWebsite() {
-  const [githubProjects, mediumPosts, contributions] = await Promise.all([
+  const [githubProjects, mediumPosts] = await Promise.all([
     getGitHubProjects(),
     getMediumPosts(),
-    getGitHubContributions(),
   ]);
-
-  // Organize contributions into weeks
-  const weeks = [];
-  for (let i = 0; i < contributions.contributions.length; i += 7) {
-    weeks.push(contributions.contributions.slice(i, i + 7));
-  }
 
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
@@ -126,7 +94,7 @@ export default async function PersonalWebsite() {
             <ThemeToggle />
           </div>
           <h1 className="text-4xl font-bold mb-2">Luis Guerrero</h1>
-          <p className="text-xl">Software Engineer</p>
+          <p className="text-xl">Product &amp; Systems Engineer</p>
           <div className="mt-4 flex space-x-4">
             <Link
               href="https://github.com/drac94"
@@ -136,7 +104,7 @@ export default async function PersonalWebsite() {
               <span className="sr-only">GitHub</span>
             </Link>
             <Link
-              href="https://ludwiguer.medium.com/"
+              href={mediumProfile}
               className="text-white hover:text-gray-200"
             >
               <SiMedium className="h-6 w-6" />
@@ -158,51 +126,26 @@ export default async function PersonalWebsite() {
           <section className="mb-12">
             <h2 className="text-2xl font-semibold mb-4">About Me</h2>
             <p className="text-lg leading-relaxed text-slate-800 dark:text-slate-100">
-              I’m a <strong>Product Engineer</strong> with product management
-              experience who{" "}
-              <strong>
-                shapes ambiguous problems into clear, useful products
-              </strong>{" "}
-              🎯. I solve user problems end to end and act as an enabler more
-              than a coder, leveling up <strong>DX</strong> with reusable{" "}
-              <strong>abstractions</strong> and strong{" "}
-              <strong>design systems</strong> 🧩. I build with{" "}
-              <strong>TypeScript</strong>, <strong>React</strong>, and{" "}
-              <strong>Next.js</strong>, crafting predictable, composable APIs
-              and components that remove friction so the right thing is easy and
-              teams ship faster 🚀.
+              I’m a <strong>Senior Software Engineer</strong> with
+              over 15 years in engineering. My background spans product management,
+              frontend architecture, and building platforms for other engineers.
+              I like finding the problem behind a feature and leaving teams with
+              components, interfaces, or patterns they can use independently.
+            </p>
+            <p className="mt-4 text-lg leading-relaxed text-slate-800 dark:text-slate-100">
+              AI makes it easier to turn an idea into working code. I’m interested
+              in what happens next: how we decide which ideas are worth pursuing,
+              how we verify the result, and how we keep the software easy to change.
             </p>
           </section>
 
           <section className="mb-12">
-            <h2 className="text-2xl font-semibold mb-4">Skills</h2>
+            <h2 className="text-2xl font-semibold mb-4">How I Work</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <SkillCard
-                icon={<SiTypescript className="h-8 w-8" />}
-                skill="JavaScript / TypeScript"
-              />
-              <SkillCard icon={<SiReact className="h-8 w-8" />} skill="React" />
-              <SkillCard
-                icon={<SiNextdotjs className="h-8 w-8" />}
-                skill="Next.js"
-              />
-              <SkillCard
-                icon={<SiTailwindcss className="h-8 w-8" />}
-                skill="Tailwind CSS"
-              />
-              <SkillCard
-                icon={<SiRadixui className="h-8 w-8" />}
-                skill="Radix UI"
-              />
-              <SkillCard
-                icon={<SiShadcnui className="h-8 w-8" />}
-                skill="shadcn/ui"
-              />
-              <SkillCard
-                icon={<SiNodedotjs className="h-8 w-8" />}
-                skill="Node.js"
-              />
-              <SkillCard icon={<SiRemix className="h-8 w-8" />} skill="Remix" />
+              <SkillCard icon={<Compass className="h-8 w-8" />} skill="Product Thinking" />
+              <SkillCard icon={<Network className="h-8 w-8" />} skill="Software Architecture" />
+              <SkillCard icon={<Layers className="h-8 w-8" />} skill="Developer Enablement" />
+              <SkillCard icon={<Sparkles className="h-8 w-8" />} skill="Engineering with AI" />
             </div>
           </section>
 
@@ -224,72 +167,37 @@ export default async function PersonalWebsite() {
                 />
               ))}
             </div>
-            <div className="mb-12">
-              <Card>
-                <CardHeader>
-                  <CardTitle>{`Last Year's Contributions`}</CardTitle>
-                  <CardDescription>
-                    {`Total: ${contributions.total.lastYear} contributions`}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="w-full overflow-x-auto">
-                    <div className="flex justify-between gap-1 min-w-full">
-                      <TooltipProvider>
-                        {weeks.map((week, weekIndex) => (
-                          <div key={weekIndex} className="flex flex-col gap-1">
-                            {week.map((day) => (
-                              <Tooltip key={day.date}>
-                                <TooltipTrigger asChild>
-                                  <div
-                                    className={`w-3 h-3 ${getContributionColor(
-                                      day.count
-                                    )}`}
-                                    role="gridcell"
-                                    aria-label={`${
-                                      day.count
-                                    } contributions on ${new Date(
-                                      day.date
-                                    ).toLocaleDateString()}`}
-                                  />
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p>
-                                    {day.count} contributions on{" "}
-                                    {new Date(day.date).toLocaleDateString()}
-                                  </p>
-                                </TooltipContent>
-                              </Tooltip>
-                            ))}
-                          </div>
-                        ))}
-                      </TooltipProvider>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex justify-start items-center text-xs text-gray-500 dark:text-gray-400">
-                    <span className="mr-2">Less</span>
-                    <div className="w-3 h-3 bg-gray-100 dark:bg-gray-800"></div>
-                    <div className="w-3 h-3 bg-green-100 dark:bg-green-900"></div>
-                    <div className="w-3 h-3 bg-green-300 dark:bg-green-700"></div>
-                    <div className="w-3 h-3 bg-green-500 dark:bg-green-500"></div>
-                    <span className="ml-2">More</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
             <div className="mt-6 text-center">
               <Link
                 href="https://github.com/drac94?tab=repositories"
                 className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
               >
-                View more on Github
+                Browse repositories on GitHub
               </Link>
             </div>
           </section>
 
           <section className="mb-12">
-            <h2 className="text-2xl font-semibold mb-4">Posts</h2>
+            <h2 className="text-2xl font-semibold mb-4">Writing</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {selectedArticles.map((article) => (
+                <Card key={article.url} className="flex flex-col h-full">
+                  <CardHeader>
+                    <CardTitle className="hover:underline">
+                      <Link href={article.url}>{article.title}</Link>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="grow">
+                    <Badge variant="outline">{article.topic}</Badge>
+                    <CardDescription className="my-4">
+                      {article.description}
+                    </CardDescription>
+                    <time className="text-sm text-muted-foreground" dateTime={article.date}>
+                      {article.dateLabel}
+                    </time>
+                  </CardContent>
+                </Card>
+              ))}
               {mediumPosts.map((post) => (
                 <BlogPostCard
                   key={post.guid}
@@ -304,7 +212,7 @@ export default async function PersonalWebsite() {
             </div>
             <div className="mt-6 text-center">
               <Link
-                href="https://ludwiguer.medium.com/"
+                href={mediumProfile}
                 className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
                 target="_blank"
               >
@@ -332,7 +240,7 @@ export default async function PersonalWebsite() {
                 <span className="sr-only">GitHub</span>
               </Link>
               <Link
-                href="https://ludwiguer.medium.com/"
+                href={mediumProfile}
                 className="text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100"
               >
                 <SiMedium className="h-6 w-6" />
